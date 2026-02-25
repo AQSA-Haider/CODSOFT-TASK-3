@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0d0f;
+    --surface: #16171c;
+    --panel: #1e1f27;
+    --border: #2a2c38;
+    --accent: #00e5ff;
+    --accent2: #ff4081;
+    --text: #e8eaf6;
+    --muted: #5c6080;
+    --btn-basic: #1e2030;
+    --btn-op: #1a1d2e;
+    --btn-adv: #12141f;
+    --btn-eq: linear-gradient(135deg, #00b4d8, #00e5ff);
+    --btn-clear: #2a1525;
+    --shadow: 0 0 30px rgba(0,229,255,0.08);
+  }
+
+  body {
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    font-family: 'Rajdhani', sans-serif;
+    background-image: 
+      radial-gradient(circle at 20% 50%, rgba(0,229,255,0.03) 0%, transparent 50%),
+      radial-gradient(circle at 80% 20%, rgba(255,64,129,0.03) 0%, transparent 50%);
+  }
+
+  .calculator {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    width: 340px;
+    box-shadow: var(--shadow), 0 20px 60px rgba(0,0,0,0.5);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .calculator::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+
+  .header .title {
+    font-size: 11px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .mode-dots {
+    display: flex;
+    gap: 5px;
+  }
+
+  .mode-dots span {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--muted);
+  }
+
+  .mode-dots span:first-child { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+
+  /* Display */
+  .display {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-bottom: 20px;
+    min-height: 90px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .display::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 10%; right: 10%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.3;
+  }
+
+  .expression {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    min-height: 16px;
+    text-align: right;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .main-display {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 32px;
+    color: var(--text);
+    text-align: right;
+    letter-spacing: 2px;
+    line-height: 1;
+    word-break: break-all;
+    transition: color 0.2s;
+  }
+
+  .main-display.result {
+    color: var(--accent);
+    text-shadow: 0 0 20px rgba(0,229,255,0.3);
+  }
+
+  .main-display.error {
+    color: var(--accent2);
+    font-size: 20px;
+  }
+
+  /* Buttons Grid */
+  .buttons {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  button {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 16px;
+    font-weight: 500;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 8px;
+    cursor: pointer;
+    color: var(--text);
+    transition: all 0.12s ease;
+    position: relative;
+    overflow: hidden;
+    letter-spacing: 1px;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: white;
+    opacity: 0;
+    transition: opacity 0.1s;
+  }
+
+  button:active::before { opacity: 0.06; transform: scale(0); }
+
+  button:hover { transform: translateY(-1px); border-color: #3a3d52; }
+  button:active { transform: translateY(0) scale(0.97); }
+
+  /* Button types */
+  .btn-num {
+    background: var(--btn-basic);
+  }
+
+  .btn-op {
+    background: var(--btn-op);
+    color: var(--accent);
+    font-size: 18px;
+    font-weight: 700;
+    border-color: rgba(0,229,255,0.15);
+  }
+
+  .btn-op:hover { border-color: rgba(0,229,255,0.4); box-shadow: 0 0 10px rgba(0,229,255,0.1); }
+
+  .btn-adv {
+    background: var(--btn-adv);
+    color: #90caf9;
+    font-size: 13px;
+    font-weight: 700;
+    border-color: rgba(144,202,249,0.15);
+  }
+
+  .btn-adv:hover { border-color: rgba(144,202,249,0.4); box-shadow: 0 0 10px rgba(144,202,249,0.1); }
+
+  .btn-clear {
+    background: var(--btn-clear);
+    color: var(--accent2);
+    border-color: rgba(255,64,129,0.2);
+    font-weight: 700;
+  }
+
+  .btn-clear:hover { border-color: rgba(255,64,129,0.5); box-shadow: 0 0 10px rgba(255,64,129,0.15); }
+
+  .btn-eq {
+    background: var(--btn-eq);
+    color: #000;
+    font-size: 20px;
+    font-weight: 700;
+    border: none;
+    box-shadow: 0 4px 15px rgba(0,229,255,0.3);
+    grid-row: span 2;
+  }
+
+  .btn-eq:hover { box-shadow: 0 6px 20px rgba(0,229,255,0.5); transform: translateY(-2px); }
+
+  .btn-zero { grid-column: span 2; }
+
+  .btn-backspace {
+    background: var(--btn-op);
+    color: var(--accent2);
+    font-size: 18px;
+    border-color: rgba(255,64,129,0.15);
+  }
+
+  .separator {
+    width: 100%;
+    height: 1px;
+    background: var(--border);
+    margin: 4px 0;
+    grid-column: span 4;
+    opacity: 0.5;
+  }
+
+  @keyframes pop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+    100% { transform: scale(1); }
+  }
+
+  .pop { animation: pop 0.15s ease; }
+</style>
+</head>
+<body>
+
+<div class="calculator">
+  <div class="header">
+    <span class="title">Calc · v2</span>
+    <div class="mode-dots"><span></span><span></span><span></span></div>
+  </div>
+
+  <div class="display">
+    <div class="expression" id="expression"></div>
+    <div class="main-display" id="mainDisplay">0</div>
+  </div>
+
+  <div class="buttons">
+    <!-- Row 1: Advanced + Clear -->
+    <button class="btn-adv" data-action="sqrt">√x</button>
+    <button class="btn-adv" data-action="percent">%</button>
+    <button class="btn-adv" data-action="negate">±</button>
+    <button class="btn-clear" data-action="clear">AC</button>
+
+    <div class="separator"></div>
+
+    <!-- Row 2 -->
+    <button class="btn-num" data-action="digit" data-value="7">7</button>
+    <button class="btn-num" data-action="digit" data-value="8">8</button>
+    <button class="btn-num" data-action="digit" data-value="9">9</button>
+    <button class="btn-op" data-action="operator" data-value="÷">÷</button>
+
+    <!-- Row 3 -->
+    <button class="btn-num" data-action="digit" data-value="4">4</button>
+    <button class="btn-num" data-action="digit" data-value="5">5</button>
+    <button class="btn-num" data-action="digit" data-value="6">6</button>
+    <button class="btn-op" data-action="operator" data-value="×">×</button>
+
+    <!-- Row 4 -->
+    <button class="btn-num" data-action="digit" data-value="1">1</button>
+    <button class="btn-num" data-action="digit" data-value="2">2</button>
+    <button class="btn-num" data-action="digit" data-value="3">3</button>
+    <button class="btn-op" data-action="operator" data-value="−">−</button>
+
+    <!-- Row 5 -->
+    <button class="btn-num btn-zero" data-action="digit" data-value="0">0</button>
+    <button class="btn-num" data-action="dot">.</button>
+    <button class="btn-eq" data-action="equals">=</button>
+    <button class="btn-op" data-action="operator" data-value="+">+</button>
+
+    <!-- Backspace row -->
+    <button class="btn-backspace" style="grid-column: span 3; margin-top: 2px;" data-action="backspace">⌫ DEL</button>
+  </div>
+</div>
+
+<script>
+  // =====================
+  // OOP: Calculator Class
+  // =====================
+  class Calculator {
+    constructor() {
+      this.currentInput = '0';
+      this.previousInput = '';
+      this.operator = null;
+      this.shouldReset = false;
+      this.expression = '';
+      this.justCalculated = false;
+    }
+
+    // Input a digit
+    inputDigit(digit) {
+      if (this.justCalculated) {
+        this.currentInput = digit;
+        this.justCalculated = false;
+        this.expression = '';
+      } else if (this.shouldReset) {
+        this.currentInput = digit;
+        this.shouldReset = false;
+      } else {
+        if (this.currentInput === '0') {
+          this.currentInput = digit;
+        } else {
+          if (this.currentInput.length < 12) {
+            this.currentInput += digit;
+          }
+        }
+      }
+    }
+
+    // Input decimal point
+    inputDot() {
+      if (this.justCalculated || this.shouldReset) {
+        this.currentInput = '0.';
+        this.justCalculated = false;
+        this.shouldReset = false;
+        return;
+      }
+      if (!this.currentInput.includes('.')) {
+        this.currentInput += '.';
+      }
+    }
+
+    // Set operator (+, -, ×, ÷)
+    setOperator(op) {
+      if (this.operator && !this.shouldReset) {
+        this.calculate(false);
+      }
+      this.previousInput = this.currentInput;
+      this.operator = op;
+      this.shouldReset = true;
+      this.justCalculated = false;
+      this.expression = `${this.previousInput} ${op}`;
+    }
+
+    // Perform calculation
+    calculate(final = true) {
+      if (!this.operator || !this.previousInput) return;
+
+      const a = parseFloat(this.previousInput);
+      const b = parseFloat(this.currentInput);
+      let result;
+
+      // if-else for operations
+      if (this.operator === '+') {
+        result = a + b;
+      } else if (this.operator === '−') {
+        result = a - b;
+      } else if (this.operator === '×') {
+        result = a * b;
+      } else if (this.operator === '÷') {
+        if (b === 0) {
+          this.currentInput = 'Cannot ÷ 0';
+          this.expression = `${a} ÷ 0 =`;
+          this.operator = null;
+          this.previousInput = '';
+          this.justCalculated = true;
+          return;
+        }
+        result = a / b;
+      }
+
+      if (final) {
+        this.expression = `${this.previousInput} ${this.operator} ${this.currentInput} =`;
+        this.currentInput = this.formatResult(result);
+        this.operator = null;
+        this.previousInput = '';
+        this.justCalculated = true;
+      } else {
+        this.currentInput = this.formatResult(result);
+        this.previousInput = this.currentInput;
+      }
+    }
+
+    // Advanced: percentage
+    applyPercent() {
+      const val = parseFloat(this.currentInput);
+      if (this.operator && this.previousInput) {
+        const base = parseFloat(this.previousInput);
+        this.currentInput = this.formatResult((base * val) / 100);
+      } else {
+        this.currentInput = this.formatResult(val / 100);
+      }
+      this.expression = `${val}% =`;
+    }
+
+    // Advanced: square root
+    applySqrt() {
+      const val = parseFloat(this.currentInput);
+      if (val < 0) {
+        this.expression = `√(${val}) =`;
+        this.currentInput = 'Invalid';
+      } else {
+        this.expression = `√(${val}) =`;
+        this.currentInput = this.formatResult(Math.sqrt(val));
+      }
+      this.justCalculated = true;
+    }
+
+    // Negate value
+    negate() {
+      if (this.currentInput !== '0' && this.currentInput !== 'Invalid' && this.currentInput !== 'Cannot ÷ 0') {
+        this.currentInput = this.formatResult(parseFloat(this.currentInput) * -1);
+      }
+    }
+
+    // Backspace
+    backspace() {
+      if (this.justCalculated) return;
+      if (this.currentInput.length > 1) {
+        this.currentInput = this.currentInput.slice(0, -1);
+      } else {
+        this.currentInput = '0';
+      }
+    }
+
+    // Clear all
+    clear() {
+      this.currentInput = '0';
+      this.previousInput = '';
+      this.operator = null;
+      this.shouldReset = false;
+      this.expression = '';
+      this.justCalculated = false;
+    }
+
+    // Format number output
+    formatResult(num) {
+      if (isNaN(num) || !isFinite(num)) return 'Error';
+      // Limit decimal places
+      let str = parseFloat(num.toPrecision(10)).toString();
+      return str;
+    }
+
+    getDisplayValue() {
+      return this.currentInput;
+    }
+
+    getExpression() {
+      if (this.operator && !this.shouldReset) {
+        return `${this.previousInput} ${this.operator} ${this.currentInput}`;
+      }
+      return this.expression;
+    }
+  }
+
+  // =====================
+  // UI Controller
+  // =====================
+  class UIController {
+    constructor(calculator) {
+      this.calc = calculator;
+      this.mainDisplay = document.getElementById('mainDisplay');
+      this.expressionDisplay = document.getElementById('expression');
+      this.buttons = document.querySelectorAll('button');
+      this.bindEvents();
+    }
+
+    bindEvents() {
+      // Event listeners for all buttons
+      this.buttons.forEach(btn => {
+        btn.addEventListener('click', (e) => this.handleButtonClick(e));
+      });
+
+      // Keyboard support
+      document.addEventListener('keydown', (e) => this.handleKeyboard(e));
+    }
+
+    handleButtonClick(e) {
+      const btn = e.currentTarget;
+      const action = btn.dataset.action;
+      const value = btn.dataset.value;
+
+      // Visual pop effect
+      btn.classList.remove('pop');
+      void btn.offsetWidth;
+      btn.classList.add('pop');
+
+      if (action === 'digit') {
+        this.calc.inputDigit(value);
+      } else if (action === 'dot') {
+        this.calc.inputDot();
+      } else if (action === 'operator') {
+        this.calc.setOperator(value);
+      } else if (action === 'equals') {
+        this.calc.calculate(true);
+      } else if (action === 'clear') {
+        this.calc.clear();
+      } else if (action === 'backspace') {
+        this.calc.backspace();
+      } else if (action === 'percent') {
+        this.calc.applyPercent();
+      } else if (action === 'sqrt') {
+        this.calc.applySqrt();
+      } else if (action === 'negate') {
+        this.calc.negate();
+      }
+
+      this.updateDisplay();
+    }
+
+    handleKeyboard(e) {
+      const key = e.key;
+      if (key >= '0' && key <= '9') this.calc.inputDigit(key);
+      else if (key === '.') this.calc.inputDot();
+      else if (key === '+') this.calc.setOperator('+');
+      else if (key === '-') this.calc.setOperator('−');
+      else if (key === '*') this.calc.setOperator('×');
+      else if (key === '/') { e.preventDefault(); this.calc.setOperator('÷'); }
+      else if (key === 'Enter' || key === '=') this.calc.calculate(true);
+      else if (key === 'Backspace') this.calc.backspace();
+      else if (key === 'Escape') this.calc.clear();
+      else if (key === '%') this.calc.applyPercent();
+      this.updateDisplay();
+    }
+
+    updateDisplay() {
+      const val = this.calc.getDisplayValue();
+      const expr = this.calc.getExpression();
+
+      this.expressionDisplay.textContent = expr;
+
+      this.mainDisplay.className = 'main-display';
+      if (this.calc.justCalculated) this.mainDisplay.classList.add('result');
+      if (val === 'Error' || val === 'Invalid' || val.includes('Cannot')) {
+        this.mainDisplay.classList.add('error');
+      }
+
+      // Auto-shrink for long numbers
+      if (val.length > 10) {
+        this.mainDisplay.style.fontSize = '18px';
+      } else if (val.length > 7) {
+        this.mainDisplay.style.fontSize = '24px';
+      } else {
+        this.mainDisplay.style.fontSize = '32px';
+      }
+
+      this.mainDisplay.textContent = val;
+    }
+  }
+
+  // =====================
+  // Initialize
+  // =====================
+  const calculator = new Calculator();
+  const ui = new UIController(calculator);
+</script>
+</body>
+</html>
